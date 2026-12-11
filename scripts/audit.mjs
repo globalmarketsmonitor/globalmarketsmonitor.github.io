@@ -106,8 +106,11 @@ export function audit(D, { meta = {} } = {}) {
     const times = ms.map((m) => m.quoteTime).filter(Boolean).sort();
     f.asOf = times.at(-1) || null;
     within(add, 'Newest ETF quote', times.at(-1), 4);
-    // Month-end figures follow each month; the newest should be last month's once the month is two weeks old.
-    within(add, 'Siblis month-end PE', b.siblisAsOf, 46);
+    // With a Siblis subscriber key the month-end figures follow each month: the newest should be last month's once the
+    // month is two weeks old. The free feed gives quarter-ends only, so between quarters the newest reading is the last
+    // quarter-end (or the month-end figures entered in lib/config.mjs): allow a quarter plus seven weeks to publish.
+    const sub = b.siblisTier === 'subscriber';
+    within(add, sub ? 'Siblis month-end PE' : 'Siblis PE (free feed: quarter-ends)', b.siblisAsOf, sub ? 46 : 140);
   });
 
   // World markets tab.
@@ -245,6 +248,7 @@ export function audit(D, { meta = {} } = {}) {
       const gates = (s.checks || []).filter((c) => !c.info), failed = gates.filter((c) => !c.ok);
       const up = s.state === 'live' || s.state === 'pending';
       add(up && !failed.length, `${s.name}: ${s.state === 'live' ? 'read at the last check' : s.state === 'pending' ? 'not checked yet' : s.state === 'last-good' ? 'not reachable at the last check; last good data shown' : 'not reachable'}${s.latest ? `, latest ${s.latest}` : ''}${gates.length ? `, ${gates.length - failed.length} of ${gates.length} checks passed` : ''}${s.error && !up ? ` (${String(s.error).slice(0, 80)})` : ''}`);
+      for (const t of s.issues || []) add(true, `${s.name}: ${t}`, true); // known gaps at the publisher, stated rather than counted
     }
   });
 
