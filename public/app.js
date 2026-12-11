@@ -491,7 +491,10 @@
     try { const r = await getJSON('/api/refdata?refresh=1'); if (!r.ok || !r.builtAt) return false; const changed = r.builtAt !== refBuilt && (r.refreshed || []).length > 0; refBuilt = r.builtAt; return changed; }
     catch (e) { console.warn(e); return false; }
   }
-  async function loadGlobal() { try { state.global = await getJSON(rv('/api/global')); } catch (e) { console.warn(e); } }
+  // An ETF PE outside 3–80 fails the update's own check ("Implausible ETF PE" under Data status): show it as missing,
+  // never as a figure.
+  const cleanGlobal = (g) => { for (const m of g?.markets || []) if (m.livePE != null && !(m.livePE >= 3 && m.livePE <= 80)) { m.livePEFailed = m.livePE; m.livePE = null; } return g; };
+  async function loadGlobal() { try { state.global = cleanGlobal(await getJSON(rv('/api/global'))); } catch (e) { console.warn(e); } }
   async function loadMarkets() { try { const m = await getJSON(rv('/api/markets')); if (m.ok) { state.markets = m; state.marketsAt = Date.now(); } } catch (e) { console.warn(e); } }
   async function loadPos() { try { const m = await getJSON('/api/positioning'); if (m.ok) { state.pos = m; state.posAt = Date.now(); } } catch (e) { console.warn(e); } }
   async function loadBrief() { try { const m = await getJSON('/api/brief'); if (m.ok) { state.brief = m; state.briefAt = Date.now(); } } catch (e) { console.warn(e); } }

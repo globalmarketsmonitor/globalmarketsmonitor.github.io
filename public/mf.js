@@ -797,6 +797,9 @@ window.PEFunds = function (ctx) {
   }
   const sCls = (v) => (fin(v) && Math.abs(v) >= 0.5 ? (v < 0 ? 'neg' : 'pos') : null);
   const sv = (v) => [!fin(v) ? '—' : Math.abs(v) < 0.5 ? '₹0 cr' : cr(v, true), sCls(v)];
+  // SEBI months whose daily figures do not add up to SEBI's own month total: the published total is shown, marked ⚠.
+  const flagged = (text, title) => { const x = el('span', 'mf-flag', `${text} ⚠`); x.title = title; return x; };
+  const gapNote = (box, I) => { const ms = I.months.filter((r) => r[9]); if (!ms.length) return; box.append(el('p', 'muted small', `⚠ SEBI's daily figures do not add up to its own month total for ${ms.map((r) => `${ml(r[0])} (days ${fin(r[10]) ? cr(r[10], true) : '—'}, total ${cr(r[3], true)})`).join('; ')}. ${ms.length > 1 ? 'Those months show' : 'That month shows'} SEBI's published total, and any year including ${ms.length > 1 ? 'them' : 'it'} is marked ⚠.`)); };
   function moreDays(box, total) { // day tables: 30 rows, or every day in the chosen range
     if (total <= 30) return;
     const b = el('button', 'btn ghost small', V.instRows ? 'Show the latest 30 days' : `Show all ${total} days in this range`); b.type = 'button'; b.onclick = () => { V.instRows = !V.instRows; renderInst(); }; box.append(b);
@@ -838,7 +841,8 @@ window.PEFunds = function (ctx) {
     const lbl = (r) => `${ml(r[0])}${r[0] === cur ? ' (to date)' : ''}`;
     const list = (V.instAll ? rows : show).slice().reverse();
     instTable(box, [['Month', 'left'], ['FPI equity · NSDL', null, 'NSDL’s monthly figure (final)'], ['Mutual funds’ equity · SEBI', null, 'SEBI’s monthly total'], ['FII/FPI · exchanges', null, 'Sum of the trading days the site recorded (provisional; NSE, BSE and MSEI combined)'], ['DII · exchanges', null, 'Sum of the trading days the site recorded (provisional; NSE, BSE and MSEI combined)']],
-      list.map((r) => [[lbl(r), 'left'], sv(r[1]), r[3] != null ? [`${cr(r[3], true)}${r[4] ? '' : ` · ${r[5]} days so far`}`, sCls(r[3])] : ['—', 'muted'], r[8] ? [`${cr(r[6], true)} · ${r[8]} d`, sCls(r[6])] : ['—', 'muted'], r[8] ? [`${cr(r[7], true)} · ${r[8]} d`, sCls(r[7])] : ['—', 'muted']]));
+      list.map((r) => [[lbl(r), 'left'], sv(r[1]), r[3] != null ? (r[9] ? [flagged(cr(r[3], true), `SEBI's daily figures for this month add up to ${fin(r[10]) ? cr(r[10], true) : '—'}; SEBI's own month total, shown, is ${cr(r[3], true)}.`), sCls(r[3])] : [`${cr(r[3], true)}${r[4] ? '' : ` · ${r[5]} days so far`}`, sCls(r[3])]) : ['—', 'muted'], r[8] ? [`${cr(r[6], true)} · ${r[8]} d`, sCls(r[6])] : ['—', 'muted'], r[8] ? [`${cr(r[7], true)} · ${r[8]} d`, sCls(r[7])] : ['—', 'muted']]));
+    gapNote(box, I);
     if (rows.length > n) { const b = el('button', 'btn ghost small', V.instAll ? `Show the last ${n} months` : `Show all ${rows.length} months (from ${ml(rows[0][0])})`); b.type = 'button'; b.onclick = () => { V.instAll = !V.instAll; renderInst(); }; box.append(b); }
     if (!hasEx && I.exch) box.append(el('p', 'muted small', 'FII/DII columns fill in from the day the site starts recording the exchanges’ figures; “d” is the number of trading days recorded in the month.'));
   }
@@ -850,7 +854,8 @@ window.PEFunds = function (ctx) {
     barsByMonth(c, rows.map((r) => String(r[0])), [{ name: 'FPI (NSDL)', color: C_FII, vals: rows.map((r) => r[1]) }, { name: 'Mutual funds (SEBI)', color: C_MF, vals: rows.map((r) => (r[4] >= (r === rows[rows.length - 1] ? 1 : 12) ? r[3] : null)) }], { label: 'FPI and mutual fund net equity buying by year', per: fy ? 'by financial year (Apr–Mar)' : 'by calendar year', xfmt: (v) => (fy ? v.slice(2) : v), tipTitle: (v) => { const now = v === String(rows[rows.length - 1][0]); return fy ? `FY ${v} · financial year (Apr–Mar)${now ? ', to date' : ''}` : `${v} · calendar year${now ? ' to date' : ''}`; } });
     const last = rows[rows.length - 1];
     instTable(box, [[fy ? 'Financial year' : 'Year', 'left'], ['FPI equity · NSDL', null, fy ? 'NSDL’s financial-year table' : 'NSDL’s calendar-year total'], ['Mutual funds’ equity · SEBI', null, 'Sum of SEBI’s monthly totals; SEBI’s archive is read a few months an hour, back to January 2016'], ['FII/FPI · exchanges', null, 'Sum of recorded trading days (provisional; NSE, BSE and MSEI combined)'], ['DII · exchanges', null, 'Sum of recorded trading days (provisional; NSE, BSE and MSEI combined)']],
-      rows.slice().reverse().map((r) => [[`${name(r)}${r === last ? ' (to date)' : ''}`, 'left'], sv(r[1]), r[3] != null && (r[4] >= 12 || r === last) ? sv(r[3]) : [r[4] ? `${r[4]} of 12 months read` : 'being read', 'muted'], r[7] ? [`${cr(r[5], true)} · ${r[7]} d`, sCls(r[5])] : ['—', 'muted'], r[7] ? [`${cr(r[6], true)} · ${r[7]} d`, sCls(r[6])] : ['—', 'muted']]));
+      rows.slice().reverse().map((r) => [[`${name(r)}${r === last ? ' (to date)' : ''}`, 'left'], sv(r[1]), r[3] != null && (r[4] >= 12 || r === last) ? (r[8] ? [flagged(cr(r[3], true), `Includes ${r[8]} month${r[8] > 1 ? 's' : ''} where SEBI's daily figures do not add up to its own month total; SEBI's published totals are used.`), sCls(r[3])] : sv(r[3])) : [r[4] ? `${r[4]} of 12 months read` : 'being read', 'muted'], r[7] ? [`${cr(r[5], true)} · ${r[7]} d`, sCls(r[5])] : ['—', 'muted'], r[7] ? [`${cr(r[6], true)} · ${r[7]} d`, sCls(r[6])] : ['—', 'muted']]));
+    gapNote(box, I);
   }
   // While the tab is empty: what the site tried, source by source, and why anything failed.
   function diag(o) {
