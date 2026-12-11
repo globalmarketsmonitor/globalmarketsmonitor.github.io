@@ -217,6 +217,8 @@ export function audit(D, { meta = {} } = {}) {
     const c = b.cftc || []; add(c.length >= 6, `${c.length} markets`);
     const d = c.map((x) => x.asOf).filter(Boolean).sort(); f.asOf = d.at(-1) || null;
     within(add, 'Latest weekly report (positions on Tuesday, published Friday)', d.at(-1), 14);
+    const kept = c.filter((x) => x.kept);
+    if (kept.length) add(true, `${kept.map((x) => x.name).join(', ')}: CFTC did not answer at the last read, so the last reading is shown (${[...new Set(kept.map((x) => human(x.asOf)))].join(', ')})`, true);
   });
   feed('corr', 'Cross-asset correlations and volatility', 'Yahoo Finance', 'positioning', (b, add, f) => {
     const c = b.corr; if (!c) { add(false, 'Not available'); return; }
