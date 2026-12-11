@@ -35,14 +35,19 @@ No server, no account to log in to, no monthly bill.
    The site's address will be `https://<organization>.github.io/`. (Public is required for free GitHub Pages; nothing
    secret is in it.) Before uploading anything, open your own **Settings → Emails** and tick **Keep my email addresses
    private**.
-2. **Switch on Pages.** In the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-3. **Upload the files.** **Add file → Upload files** → drag in everything from this folder, including the `.github`
+2. **Upload the files.** **Add file → Upload files** → drag in everything from this folder, including the `.github`
    folder → **Commit changes**. On a Mac, press Cmd+Shift+. in Finder to see `.github`.
    Check the file list shows `.github`. If it does not: **Add file → Create new file**, type the name
    `.github/workflows/update.yml`, paste the contents of `update.yml` from this folder's `.github/workflows`, commit.
-4. **Wait for the first run.** The upload starts it. Open the **Actions** tab: the first run reads every source from
-   scratch and takes about 10 minutes. When it shows a green tick, the site is at
-   `https://<organization>.github.io/` (also shown under Settings → Pages).
+3. **Wait for the first run.** The upload starts it. Open the **Actions** tab: the first run reads every source from
+   scratch and takes about 10 minutes. When it shows a green tick, the repository has a new `gh-pages` branch: that is
+   the finished site.
+4. **Let anyone deploy to the site's environment.** **Settings → Environments → github-pages** (if it is listed) →
+   *Deployment branches and tags*: **No restriction**. GitHub may have limited it to `main`, which would block the next
+   step.
+5. **Publish that branch.** **Settings → Pages → Build and deployment → Source: Deploy from a branch** → Branch:
+   **gh-pages**, folder **/ (root)** → **Save**. A minute or two later the site is at `https://<organization>.github.io/`.
+   Every later run pushes a fresh copy of the site to `gh-pages`, and GitHub republishes it by itself.
 
 That is all. From then on it updates by itself.
 
